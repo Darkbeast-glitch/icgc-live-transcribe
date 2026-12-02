@@ -228,6 +228,7 @@ export default function App() {
       const filtered = prev.filter((d) => d.reference !== item.reference)
       return [item, ...filtered].slice(0, 15)
     })
+    setScriptureNavigationTarget({ book: item.book, chapter: item.chapter, verse: item.verse })
     if (autoLiveRef.current) presentItem(item)
   }, [presentItem])
 

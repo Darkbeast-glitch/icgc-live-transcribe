@@ -83,6 +83,7 @@ export default function TranscriptPanel({ translation, onPresent, onPreview, onA
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([])
   const [selectedDeviceId, setSelectedDeviceId] = useState(() => localStorage.getItem(DEVICE_KEY) || '')
   const [showDevicePicker, setShowDevicePicker] = useState(false)
+  const devicePickerRef = useRef<HTMLDivElement>(null)
 
   const wsRef = useRef<WebSocket | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -111,9 +112,30 @@ export default function TranscriptPanel({ translation, onPresent, onPreview, onA
     return () => navigator.mediaDevices.removeEventListener?.('devicechange', loadAudioDevices)
   }, [loadAudioDevices])
 
+  useEffect(() => {
+    if (!showDevicePicker) return
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !devicePickerRef.current?.contains(event.target)) {
+        setShowDevicePicker(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowDevicePicker(false)
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [showDevicePicker])
+
   const selectDevice = (deviceId: string) => {
     setSelectedDeviceId(deviceId)
     localStorage.setItem(DEVICE_KEY, deviceId)
+    setShowDevicePicker(false)
   }
 
   const audioConstraints = useCallback((): MediaStreamConstraints => ({
@@ -439,7 +461,7 @@ export default function TranscriptPanel({ translation, onPresent, onPreview, onA
       </div>
 
       {/* Audio input device picker */}
-      <div className="relative px-3 pt-2 shrink-0">
+      <div ref={devicePickerRef} className="relative px-3 pt-2 shrink-0">
         <button
           onClick={() => setShowDevicePicker((v) => !v)}
           className="w-full flex items-center justify-between text-[10px] text-slate-500 hover:text-slate-300 transition-colors"
